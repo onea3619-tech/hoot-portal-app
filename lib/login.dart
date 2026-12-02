@@ -62,7 +62,10 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
+      body: Column(children: [
+        const ServerBanner(),
+        Expanded(
+          child: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(24, 24, 24, 24), children: [
           const SizedBox(height: 24),
           TweenAnimationBuilder<double>(
@@ -72,7 +75,10 @@ class _LoginScreenState extends State<LoginScreen> {
             builder: (_, v, c) => Transform.scale(scale: v, child: c),
             // Long-press the logo for 2 seconds: hidden server settings (for the technical team).
             child: GestureDetector(
-              onLongPress: () => editServerDialog(context),
+              onLongPress: () async {
+                await editServerDialog(context);
+                if (mounted) setState(() {});
+              },
               child: Image.asset('assets/logo_full.png', height: 170),
             ),
           ),
@@ -167,7 +173,9 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 12),
           const WdsSignature(),
         ]),
-      ),
+          ),
+        ),
+      ]),
     );
   }
 

@@ -6,13 +6,17 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import 'theme.dart';
 
-/// Default server: the Odoo.sh staging (Test) branch. Changeable from the
-/// account screen ("إعدادات الخادم") without rebuilding the app.
+/// Default server: live. Changeable from the login screen (long press on the
+/// logo: "إعدادات الخادم") without rebuilding the app.
 const String kDefaultBaseUrl = String.fromEnvironment(
   'BASE_URL',
   defaultValue: 'https://houtlive.odoo.com',
 );
 const String _kPrefBaseUrl = 'base_url';
+
+/// The two servers the team switches between from the hidden server dialog.
+const String kLiveUrl = 'https://houtlive.odoo.com';
+const String kTestUrl = 'https://flex2022-alhoot-drug-test-42741321.dev.odoo.com';
 
 class AppConfig {
   static String baseUrl = kDefaultBaseUrl;
@@ -27,6 +31,40 @@ class AppConfig {
     await prefs.setString(_kPrefBaseUrl, url);
     baseUrl = url;
   }
+
+  /// True when the app is not on the live server (Test or any other).
+  static bool get isTest => baseUrl.replaceAll(RegExp(r'/+$'), '') != kLiveUrl;
+}
+
+/// Thin strip shown on top of the app when it is not on the live server,
+/// so nobody thinks they are working on live data.
+class ServerBanner extends StatelessWidget {
+  const ServerBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!AppConfig.isTest) return const SizedBox(width: double.infinity);
+    final host = Uri.tryParse(AppConfig.baseUrl)?.host ?? AppConfig.baseUrl;
+    return Material(
+      color: const Color(0xFFE8890C),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 12),
+          child: Row(children: [
+            const Icon(Icons.science_rounded, color: Colors.white, size: 18),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                AppConfig.baseUrl == kTestUrl ? 'نسخة تجريبية — Test (مش بيانات حقيقية)' : 'سيرفر غير اللايف: $host',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
 }
 
 Future<void> editServerDialog(BuildContext context) async {
@@ -35,14 +73,34 @@ Future<void> editServerDialog(BuildContext context) async {
     context: context,
     builder: (ctx) => AlertDialog(
       title: const Text('إعدادات الخادم'),
-      content: TextField(
-        controller: ctrl,
-        textDirection: TextDirection.ltr,
-        keyboardType: TextInputType.url,
-        decoration: const InputDecoration(labelText: 'رابط أودو'),
-      ),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        Row(children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: () => Navigator.pop(ctx, kLiveUrl),
+              icon: const Icon(Icons.verified_rounded, size: 18),
+              label: const Text('اللايف'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFE8890C)),
+              onPressed: () => Navigator.pop(ctx, kTestUrl),
+              icon: const Icon(Icons.science_rounded, size: 18),
+              label: const Text('Test'),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        TextField(
+          controller: ctrl,
+          textDirection: TextDirection.ltr,
+          keyboardType: TextInputType.url,
+          decoration: const InputDecoration(labelText: 'أو رابط أودو آخر'),
+        ),
+      ]),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, kDefaultBaseUrl), child: const Text('الافتراضي')),
         TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
         FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('حفظ')),
       ],

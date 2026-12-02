@@ -107,6 +107,7 @@ class _ShellState extends State<Shell> {
         },
         child: Scaffold(
           body: Column(children: [
+            const ServerBanner(),
             AnimatedSize(
               duration: const Duration(milliseconds: 300),
               child: _offline ? _OfflineBanner() : const SizedBox(width: double.infinity),

@@ -6,6 +6,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import 'api.dart';
 import 'main.dart';
+import 'portal.dart';
 import 'theme.dart';
 import 'wds.dart';
 
@@ -138,6 +139,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
       appBar: AppBar(backgroundColor: Colors.white, elevation: 0, title: const Text('الدخول برقم الهاتف')),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 24), children: [
+          if (AppConfig.isTest) const Padding(padding: EdgeInsets.only(bottom: 8), child: ServerBanner()),
           Image.asset('assets/logo_full.png', height: 120),
           const SizedBox(height: 14),
           Text(
