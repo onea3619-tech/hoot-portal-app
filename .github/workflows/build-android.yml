@@ -31,6 +31,22 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Release key (from GitHub Secrets)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          mkdir -p android/app
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > android/app/upload-keystore.jks
+            printf "storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload-keystore.jks\n" \
+              "$KEYSTORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > android/key.properties
+          else
+            echo "::warning::No release key in secrets: the build is signed with the debug key"
+          fi
+
       - name: Generate Android platform files
         run: |
           flutter create --org com.alhoot --project-name hoot_portal --platforms android .
@@ -42,8 +58,15 @@ jobs:
           flutter pub get
           dart run flutter_launcher_icons
 
-      - name: Build APK
-        run: flutter build apk --release
+      - name: Build APK and App Bundle
+        run: |
+          flutter build apk --release
+          flutter build appbundle --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hoot-portal-aab
+          path: build/app/outputs/bundle/release/app-release.aab
 
       - uses: actions/upload-artifact@v4
         with:
