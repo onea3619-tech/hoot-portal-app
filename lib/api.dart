@@ -257,6 +257,53 @@ class OdooApi {
     await WebViewCookieManager().clearCookies();
   }
 
+  // ───────────── login with phone + WhatsApp code (hoot_app_login) ─────────────
+
+  /// Asks the server to send a login code on WhatsApp to the number on the
+  /// pharmacy card. The server answers the same way whether the number is
+  /// registered or not, so nothing is revealed here.
+  Future<void> requestOtp(String phone) async {
+    sessionId = null;
+    await _rpc('/hoot_app/otp/request', {'phone': phone.trim()});
+  }
+
+  /// Checks the code. On success the session is kept exactly like the
+  /// password login (saved on the device and shared with the WebView).
+  Future<void> verifyOtp(String phone, String code) async {
+    final http.Response res;
+    try {
+      res = await http
+          .post(
+            _u('/hoot_app/otp/verify'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'jsonrpc': '2.0',
+              'method': 'call',
+              'params': {'phone': phone.trim(), 'code': code.trim()},
+            }),
+          )
+          .timeout(_timeout);
+    } on TimeoutException {
+      throw ApiException('الاتصال بطيء، حاول مرة ثانية');
+    }
+    if (res.statusCode == 404) throw ApiException('الدخول برقم الهاتف غير مفعّل على الخادم');
+    final body = jsonDecode(utf8.decode(res.bodyBytes));
+    final r = body is Map ? body['result'] : null;
+    if (r is! Map || r['ok'] != true) {
+      throw ApiException('الرمز غلط أو انتهى، اطلب رمز جديد', auth: true);
+    }
+    // Odoo renews the session id when it logs in: the cookie of this answer
+    // is the valid one; the id in the body is only a fallback.
+    sessionId = _readSessionCookie(res.headers['set-cookie']) ?? (r['session_id'] ?? '').toString();
+    if (sessionId!.isEmpty || !await _loadSessionInfo()) {
+      sessionId = null;
+      throw ApiException('ما قدرنا نكمّل الدخول، حاول مرة ثانية', auth: true);
+    }
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_prefSession, sessionId!);
+    await _syncWebViewCookie();
+  }
+
   String? _readSessionCookie(String? setCookie) {
     if (setCookie == null) return null;
     return RegExp(r'session_id=([^;,\s]+)').firstMatch(setCookie)?.group(1);

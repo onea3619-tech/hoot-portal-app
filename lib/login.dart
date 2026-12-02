@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'data.dart';
 import 'main.dart';
+import 'phone_login.dart';
 import 'portal.dart';
 import 'theme.dart';
 import 'wds.dart';
@@ -150,17 +151,18 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ]),
           const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: HootColors.green.withOpacity(0.14), borderRadius: BorderRadius.circular(14)),
-            child: const Row(children: [
-              Icon(Icons.chat_rounded, color: HootColors.greenDark),
-              SizedBox(width: 10),
-              Expanded(
-                child: Text('قريباً: الدخول برقم الهاتف ورمز يوصلك على واتساب',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
-              ),
-            ]),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: HootColors.greenDark,
+              side: const BorderSide(color: HootColors.greenDark),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ),
+            onPressed: _busy
+                ? null
+                : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PhoneLoginScreen())),
+            icon: const FaIcon(FontAwesomeIcons.whatsapp, size: 20),
+            label: const Text('الدخول برقم الهاتف (رمز على واتساب)', style: TextStyle(fontWeight: FontWeight.w800)),
           ),
           const SizedBox(height: 12),
           const WdsSignature(),
