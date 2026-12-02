@@ -10,7 +10,7 @@ import 'theme.dart';
 /// account screen ("إعدادات الخادم") without rebuilding the app.
 const String kDefaultBaseUrl = String.fromEnvironment(
   'BASE_URL',
-  defaultValue: 'https://flex2022-alhoot-drug-test-42741321.dev.odoo.com',
+  defaultValue: 'https://houtlive.odoo.com',
 );
 const String _kPrefBaseUrl = 'base_url';
 
