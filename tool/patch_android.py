@@ -42,4 +42,68 @@ for name in ("app/build.gradle", "app/build.gradle.kts"):
         s = re.sub(r"minSdkVersion\s+flutter\.minSdkVersion", "minSdkVersion 21", s)
         f.write_text(s, encoding="utf-8")
 
+# 4) Release signing: used only when android/key.properties exists (written by the CI from secrets)
+key_props = root / "key.properties"
+if key_props.exists():
+    g = root / "app/build.gradle"
+    k = root / "app/build.gradle.kts"
+    if g.exists():
+        s = g.read_text(encoding="utf-8")
+        if "keystoreProperties" not in s:
+            s = s.replace(
+                "android {",
+                'def keystoreProperties = new Properties()\n'
+                'def keystorePropertiesFile = rootProject.file("key.properties")\n'
+                'if (keystorePropertiesFile.exists()) {\n'
+                '    keystorePropertiesFile.withReader("UTF-8") { reader -> keystoreProperties.load(reader) }\n'
+                '}\n\n'
+                "android {",
+                1,
+            )
+            s = s.replace(
+                "    buildTypes {",
+                "    signingConfigs {\n"
+                "        release {\n"
+                "            keyAlias keystoreProperties['keyAlias']\n"
+                "            keyPassword keystoreProperties['keyPassword']\n"
+                "            storeFile keystoreProperties['storeFile'] ? file(keystoreProperties['storeFile']) : null\n"
+                "            storePassword keystoreProperties['storePassword']\n"
+                "        }\n"
+                "    }\n"
+                "    buildTypes {",
+                1,
+            )
+            s = re.sub(r"signingConfig\s*=?\s*signingConfigs\.debug", "signingConfig = signingConfigs.release", s)
+            g.write_text(s, encoding="utf-8")
+    elif k.exists():
+        s = k.read_text(encoding="utf-8")
+        if "keystoreProperties" not in s:
+            s = "import java.util.Properties\nimport java.io.FileInputStream\n\n" + s
+            s = s.replace(
+                "android {",
+                'val keystoreProperties = Properties()\n'
+                'val keystorePropertiesFile = rootProject.file("key.properties")\n'
+                'if (keystorePropertiesFile.exists()) {\n'
+                '    keystoreProperties.load(FileInputStream(keystorePropertiesFile))\n'
+                '}\n\n'
+                "android {",
+                1,
+            )
+            s = s.replace(
+                "    buildTypes {",
+                "    signingConfigs {\n"
+                '        create("release") {\n'
+                '            keyAlias = keystoreProperties["keyAlias"] as String\n'
+                '            keyPassword = keystoreProperties["keyPassword"] as String\n'
+                '            storeFile = keystoreProperties["storeFile"]?.let { file(it) }\n'
+                '            storePassword = keystoreProperties["storePassword"] as String\n'
+                "        }\n"
+                "    }\n"
+                "    buildTypes {",
+                1,
+            )
+            s = s.replace('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("release")')
+            k.write_text(s, encoding="utf-8")
+    print("release signing configured")
+
 print("android patched")
