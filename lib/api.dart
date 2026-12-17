@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import 'demo.dart';
 import 'portal.dart';
 
 /// A product card as returned by the portal quick order (flex_customer_portal).
@@ -64,7 +65,7 @@ class Product {
         bonusDiscount: j['bonus_discount'] is num ? (j['bonus_discount'] as num).toDouble() : 0,
       );
 
-  String get imageUrl => '${AppConfig.baseUrl}/my/quick_order/image/$id?size=256';
+  String get imageUrl => kDemo ? 'assets/assets/demo/p$id.png' : '${AppConfig.baseUrl}/my/quick_order/image/$id?size=256';
 }
 
 class AppCategory {
@@ -192,11 +193,16 @@ class OdooApi {
   Uri _u(String path) => Uri.parse('${AppConfig.baseUrl}$path');
 
   Map<String, String> get cookieHeader =>
-      sessionId == null ? {} : {'Cookie': 'session_id=$sessionId'};
+      (sessionId == null || kDemo) ? {} : {'Cookie': 'session_id=$sessionId'};
 
   // ───────────── session ─────────────
 
   Future<bool> restore() async {
+    if (kDemo) {
+      if (demoParams['screen'] == 'login' || demoParams['screen'] == 'phone') return false;
+      sessionId = 'demo';
+      return _loadSessionInfo();
+    }
     final p = await SharedPreferences.getInstance();
     sessionId = p.getString(_prefSession);
     if (sessionId == null) return false;
@@ -210,6 +216,11 @@ class OdooApi {
   }
 
   Future<void> login(String login, String password) async {
+    if (kDemo) {
+      sessionId = 'demo';
+      await _loadSessionInfo();
+      return;
+    }
     final client = http.Client();
     try {
       // 1) login page: anonymous session cookie + csrf token
@@ -254,7 +265,7 @@ class OdooApi {
     userName = '';
     final p = await SharedPreferences.getInstance();
     await p.remove(_prefSession);
-    await WebViewCookieManager().clearCookies();
+    if (!kDemo) await WebViewCookieManager().clearCookies();
   }
 
   // ───────────── login with phone + WhatsApp code (hoot_app_login) ─────────────
@@ -270,6 +281,11 @@ class OdooApi {
   /// Checks the code. On success the session is kept exactly like the
   /// password login (saved on the device and shared with the WebView).
   Future<void> verifyOtp(String phone, String code) async {
+    if (kDemo) {
+      sessionId = 'demo';
+      await _loadSessionInfo();
+      return;
+    }
     final http.Response res;
     try {
       res = await http
@@ -317,7 +333,7 @@ class OdooApi {
   }
 
   Future<void> _syncWebViewCookie() async {
-    if (sessionId == null) return;
+    if (sessionId == null || kDemo) return;
     final host = Uri.parse(AppConfig.baseUrl).host;
     await WebViewCookieManager().setCookie(
       WebViewCookie(name: 'session_id', value: sessionId!, domain: host, path: '/'),
@@ -327,6 +343,7 @@ class OdooApi {
   // ───────────── low level ─────────────
 
   Future<dynamic> _rpc(String path, Map<String, dynamic> params) async {
+    if (kDemo) return demoRpc(path, params);
     final http.Response res;
     try {
       res = await http
@@ -359,6 +376,9 @@ class OdooApi {
 
   /// Reads csrf token, pricelists and vendors from the quick order page.
   Future<void> loadQuickOrderMeta() async {
+    if (kDemo) {
+      _csrf = 'demo';
+    } else {
     final res = await http.get(_u('/my/quick_order'), headers: cookieHeader).timeout(_timeout);
     final body = utf8.decode(res.bodyBytes);
     if (body.contains('oe_login_form')) {
@@ -366,6 +386,7 @@ class OdooApi {
     }
     _csrf = RegExp(r'csrf_token\s*:\s*"([^"]+)"').firstMatch(body)?.group(1) ??
         RegExp(r'name="csrf_token"\s+value="([^"]+)"').firstMatch(body)?.group(1);
+    }
     final meta = await _rpc('/hoot_app/meta', {});
     if (meta is Map) {
       userName = (meta['user_name'] ?? userName).toString();

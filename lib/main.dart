@@ -8,6 +8,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
 import 'data.dart';
+import 'demo.dart';
+import 'demo_nav.dart';
+import 'phone_login.dart';
 import 'login.dart';
 import 'portal.dart';
 import 'screens.dart';
@@ -38,7 +41,7 @@ class HootApp extends StatelessWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       theme: buildTheme(),
-      home: loggedIn ? const Shell() : const LoginScreen(),
+      home: loggedIn ? const Shell() : (kDemo && demoParams['screen'] == 'phone' ? const PhoneLoginScreen() : const LoginScreen()),
     );
   }
 }
@@ -61,7 +64,9 @@ class _ShellState extends State<Shell> {
     super.initState();
     tabIndex.value = 0;
     api.track('open');
-    _loadMeta();
+    _loadMeta().then((_) {
+      if (kDemo && mounted) WidgetsBinding.instance.addPostFrameCallback((_) => demoNavigate(context));
+    });
     Connectivity().checkConnectivity().then(_onConn);
     _sub = Connectivity().onConnectivityChanged.listen(_onConn);
   }
