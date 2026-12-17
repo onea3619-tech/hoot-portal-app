@@ -1,0 +1,47 @@
+name: Demo web (fake data, for training slides)
+
+on:
+  push:
+    branches: [demo-screens]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: demo-web
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.27.1"
+          channel: stable
+          cache: true
+      - name: Web platform files
+        run: |
+          flutter create --org com.alhoot --project-name hoot_portal --platforms web .
+          rm -rf test
+      - name: Build web in demo mode
+        run: |
+          flutter pub get
+          flutter build web --release --dart-define=DEMO=true --base-href /hoot-portal-app/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
