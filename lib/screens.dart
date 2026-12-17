@@ -1160,7 +1160,7 @@ class CartScreen extends StatelessWidget {
                     ),
                   ),
                 ]),
-          bottomSheet: lines.isEmpty ? null : const _CheckoutBar(),
+          bottomSheet: lines.isEmpty ? null : _CheckoutBar(key: ValueKey(Object.hash(cart.count, cart.serverTotal, cart.sending, cart.pricelistId))),
         );
       },
     );
@@ -1168,7 +1168,7 @@ class CartScreen extends StatelessWidget {
 }
 
 class _CheckoutBar extends StatelessWidget {
-  const _CheckoutBar();
+  const _CheckoutBar({super.key});
 
   @override
   Widget build(BuildContext context) {
