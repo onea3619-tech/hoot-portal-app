@@ -29,6 +29,7 @@ flutter:
   assets:
     - assets/icon.png
     - assets/logo_full.png
+    - assets/demo/
 
 flutter_launcher_icons:
   android: true
